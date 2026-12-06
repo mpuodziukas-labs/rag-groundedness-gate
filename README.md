@@ -33,7 +33,6 @@ Answer + retrieved doc IDs  ->  gate  ->  pass (exit 0) | blocked (exit 1) + per
 | Out of scope | Semantic entailment, negation, number roles and units, and real traffic (see Limitations). |
 | Owner | Michael Puodziukas, michael@puodziukas.dev |
 | Opened | 2026-10-02 |
-| Last verified | 2026-10-25, last line `Median per-answer check time: 0.754 ms over 389 answers (measured on this run)`; pass line `\| Ungrounded total \| 240/240 \|` |
 | Oracle | `python3 evaluate.py`, exit 0 and the line `\| Ungrounded total \| 240/240 \|`; `python3 mutants.py`, last line `mutants killed 16/16` |
 | Dependencies | Runtime: Python 3.10 or newer, standard library only. Test: pytest. |
 | Supported platforms | macOS (both oracles measured here, rc=0); Linux through the ubuntu-latest runner in .github/workflows/ci.yml (not measured here). |
