@@ -25,7 +25,7 @@ jobs:
 
       - name: Install test dependency
         # The gate is standard library only. pytest is the only install.
-        run: pip install pytest
+        run: pip install --require-hashes -r requirements-dev.txt
 
       - name: Regenerate corpus and eval set
         run: python build_corpus.py
