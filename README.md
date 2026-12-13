@@ -175,7 +175,7 @@ mutants killed 16/16
 | `evaluate.py` exits 1 or a class row is short of N/N | A rule changed, so a labeled defective answer is no longer blocked with its expected reason code | Find the class row, run one answer of that class from `corpus/eval.jsonl` through the command line and compare the reason codes with the label | `python3 evaluate.py` |
 | A README sync test fails in pytest | The Results table or the composition line no longer equals what `evaluate.py` prints | Run `python3 build_corpus.py`, then copy the table printed by `python3 evaluate.py` between the RESULTS markers | `python3 -m pytest tests/ -q` |
 | `mutants.py` prints a LIVE line | A removed defense that no test detects, which is a gap in the tests | Add or tighten a test in the file named by that mutant until the line prints RED | `python3 mutants.py` |
-| `mutants.py` prints `control FAIL` or `pattern matched` | The unmodified tests fail in the copy (for example pytest is missing), or the source line a mutant targets has moved | Run `python3 -m pip install pytest`, or update the pattern in `mutants.py` | `python3 mutants.py` |
+| `mutants.py` prints `control FAIL` or `pattern matched` | The unmodified tests fail in the copy (for example pytest is missing), or the source line a mutant targets has moved | Run `python3 -m pip install --require-hashes -r requirements-dev.txt`, or update the pattern in `mutants.py` | `python3 mutants.py` |
 | The command line exits 2 | The call was malformed (usage error) | Pass the answer on stdin or as the argument, with `--corpus` and `--retrieved` | `python -m gate - --corpus corpus/docs --retrieved POL-03,POL-06` |
 
 ## Emergency procedure
