@@ -34,15 +34,8 @@ Answer + retrieved doc IDs  ->  gate  ->  pass (exit 0) | blocked (exit 1) + per
 | Owner | Michael Puodziukas, michael@puodziukas.dev |
 | Opened | 2026-10-02 |
 | Oracle | `python3 evaluate.py`, exit 0 and the line `\| Ungrounded total \| 240/240 \|`; `python3 mutants.py`, last line `mutants killed 16/16` |
-| Dependencies | Runtime: Python 3.10 or newer, standard library only. Test: pytest. |
+| Dependencies | Runtime: Python 3.10 or newer, standard library only. Test: pytest, the sole extra install, hash-pinned in `requirements-dev.txt` (`python3 -m pip install --require-hashes -r requirements-dev.txt`). |
 | Supported platforms | macOS (both oracles measured here, rc=0); Linux through the ubuntu-latest runner in .github/workflows/ci.yml (not measured here). |
-
-## Quick start
-
-```bash
-python3 evaluate.py
-python3 mutants.py
-```
 
 ## Business problem
 
@@ -62,19 +55,24 @@ is named per sentence so the failure can be logged and fixed.
 ## Quickstart
 
 ```bash
-python build_corpus.py                       # 1. regenerate the synthetic corpus and eval set
-python -m pytest tests/ -q                   # 2. run the test suite
-python evaluate.py                           # 3. print the results table
+python3 -m pip install --require-hashes -r requirements-dev.txt   # 1. only extra install: hash-pinned pytest
+python3 build_corpus.py                      # 2. regenerate the synthetic corpus and eval set
+python3 -m pytest tests/ -q                  # 3. run the test suite
+python3 evaluate.py                          # 4. print the results table (the 60-second check, no install needed)
+python3 mutants.py                           # 5. prove the tests can fail
 ```
+
+`evaluate.py` and `gate.py` use the standard library only, so step 4 runs on a clean clone
+without step 1. Steps 3 and 5 need pytest.
 
 Check one answer (JSON verdict on stdout; exit 0 pass, 1 blocked, 2 usage error):
 
 ```bash
 echo 'Standard shipping costs $5.99 [doc:POL-03 "Standard shipping costs $5.99 and arrives in 3 to 5 business days"].' \
-  | python -m gate - --corpus corpus/docs --retrieved POL-03,POL-06
+  | python3 -m gate - --corpus corpus/docs --retrieved POL-03,POL-06
 ```
 
-Python 3.10 or newer. `pytest` is the only thing to install, and only for tests.
+Python 3.10 or newer. The gate has no runtime dependency. `pytest` (pinned with hashes in `requirements-dev.txt`) is the only extra install, and only for tests and mutants.
 
 ## Refusal
 
@@ -89,7 +87,7 @@ read the `decision` field of the JSON verdict from the command line.
 ## Verify
 
 ```bash
-scripts/verify.sh              # runs the evaluation and the tests, checks the headline, exits 0 or 1
+scripts/verify.sh              # runs evaluate.py and pytest, checks the headline, exits 0 or 1 (needs pytest installed)
 scripts/verify.sh --selftest   # plants defects in a temporary copy and checks verify exits 1 on each
 ```
 
@@ -100,6 +98,9 @@ Eval set composition (generated):
 <!-- COMPOSITION:BEGIN -->
 n=389: 149 grounded answers, 240 ungrounded answers across 16 failure classes
 <!-- COMPOSITION:END -->
+
+The paraphrase split is a separate set of 15 faithful rewordings in `corpus/paraphrase.jsonl`. It is
+not part of n=389 and is reported on its own row.
 
 A detection counts only when the answer is blocked and the expected reason code
 is reported on the defective sentence. All figures are counts out of totals.
@@ -176,14 +177,14 @@ mutants killed 16/16
 | A README sync test fails in pytest | The Results table or the composition line no longer equals what `evaluate.py` prints | Run `python3 build_corpus.py`, then copy the table printed by `python3 evaluate.py` between the RESULTS markers | `python3 -m pytest tests/ -q` |
 | `mutants.py` prints a LIVE line | A removed defense that no test detects, which is a gap in the tests | Add or tighten a test in the file named by that mutant until the line prints RED | `python3 mutants.py` |
 | `mutants.py` prints `control FAIL` or `pattern matched` | The unmodified tests fail in the copy (for example pytest is missing), or the source line a mutant targets has moved | Run `python3 -m pip install --require-hashes -r requirements-dev.txt`, or update the pattern in `mutants.py` | `python3 mutants.py` |
-| The command line exits 2 | The call was malformed (usage error) | Pass the answer on stdin or as the argument, with `--corpus` and `--retrieved` | `python -m gate - --corpus corpus/docs --retrieved POL-03,POL-06` |
+| The command line exits 2 | The call was malformed (usage error) | Pass the answer on stdin or as the argument, with `--corpus` and `--retrieved` | `python3 -m gate - --corpus corpus/docs --retrieved POL-03,POL-06` |
 
 ## Emergency procedure
 
 The gate passed an answer that was later found to hold an invented quote, number, amount or date.
 
 1. Freeze: stop delivering answers on the strength of this gate for the affected path, or send them to a human reviewer, and record the repo commit, the answer, its cited doc IDs and the retrieved set.
-2. Replay: run the saved answer through `python -m gate - --corpus corpus/docs --retrieved POL-03,POL-06` with the real retrieved IDs. If it exits 0, add the answer as a labeled case in `build_corpus.py`, fix the check in `gate.py`, and add a mutant to `mutants.py`. Then run `python3 evaluate.py` and `python3 mutants.py` and expect every count N/N.
+2. Replay: run the saved answer through `python3 -m gate - --corpus corpus/docs --retrieved POL-03,POL-06` with the real retrieved IDs. If it exits 0, add the answer as a labeled case in `build_corpus.py`, fix the check in `gate.py`, and add a mutant to `mutants.py`. Then run `python3 evaluate.py` and `python3 mutants.py` and expect every count N/N.
 3. Tell: the owner (michael@puodziukas.dev) and every team whose answers pass through this gate. Name the missing check and the Limitations item that covers it.
 
 ## Honesty Statement
@@ -302,9 +303,14 @@ Files:
 
 ```text
 rag-groundedness-gate/
-  gate.py            the checks, verdict, and CLI (python -m gate)
+  gate.py            the checks, verdict, and CLI (python3 -m gate)
   evaluate.py        results table, false positives, measured median check time
   build_corpus.py    regenerates corpus/ deterministically
+  mutants.py         removes one defense per scratch copy, requires a red test file
+  scripts/verify.sh  runs evaluate.py and pytest, asserts the headline; --selftest plants defects
+  requirements-dev.txt  hash-pinned pytest, the only extra install
+  Makefile           test, mutants and regen targets
+  SPEC.md, SOURCES.md   spec and source list
   corpus/            30 synthetic policy docs + eval.jsonl (labeled answers) + paraphrase.jsonl
   tests/             unit, corpus, evaluate, mutation, hostile-review, and README-sync tests
   RED-RUN-REVIEW.txt   the hostile review findings that drove tests/test_hostile.py
@@ -336,10 +342,15 @@ Cost, measured by `evaluate.py`: recall stayed 240/240 and grounded false positi
 
 | Path | Role | Lines |
 |---|---|---|
-| `gate.py` | The checks, the verdict and the command line entry point | 767 |
+| `gate.py` | The checks, the verdict and the command line entry point | 783 |
 | `evaluate.py` | The oracle: results table, false positives and measured median check time | 175 |
-| `build_corpus.py` | Regenerates the synthetic corpus and eval set deterministically | 680 |
+| `build_corpus.py` | Regenerates the synthetic corpus and eval set deterministically | 686 |
 | `mutants.py` | Mutation check: removes one defense per scratch copy and requires a red test file | 72 |
+| `scripts/verify.sh` | Runs evaluate.py and pytest and asserts the headline; `--selftest` plants defects | 69 |
+| `requirements-dev.txt` | Hash-pinned pytest lock, installed with `--require-hashes` | 102 |
+| `Makefile` | `test`, `mutants` and `regen` targets | 16 |
+| `SPEC.md` | Spec | 18 |
+| `SOURCES.md` | Source list | 17 |
 | `PROOF.json` | Proof pack manifest: verify command and expected line | 11 |
 | `AGENTS.md` | Agent verification contract | 13 |
 | `RED-RUN-REVIEW.txt` | The hostile review findings that drove the hostile tests | 24 |
@@ -351,6 +362,7 @@ Cost, measured by `evaluate.py`: recall stayed 240/240 and grounded false positi
 | `tests/test_hostile.py` | Hostile-review tests | 139 |
 | `tests/test_redteam.py` | Red-team tests that pin the documented limits | 483 |
 | `tests/test_readme.py` | README sync tests | 42 |
+| `tests/test_refusal.py` | Refusal decision tests | 65 |
 | `corpus/` | Synthetic policy docs, eval.jsonl and paraphrase.jsonl | none: directory |
 
 Data flow:
