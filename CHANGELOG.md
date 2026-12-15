@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- docs: decisions, prior art and failure modes (2026-12-16)
 - docs: plain wording in README (2026-12-14)
 
 ## 2026-12-13

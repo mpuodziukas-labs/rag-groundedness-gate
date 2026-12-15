@@ -205,6 +205,26 @@ the novel-word cap and the mixed-script check to always pass, and assert that th
 reports missed detections and exits nonzero. The unmutated control stays fully
 green, so a passing eval cannot be vacuous.
 
+## Prior art
+
+- RAGAS: scores RAG pipelines on faithfulness and other metrics, using an LLM as the judge.
+- TruLens: records and scores LLM app runs, including a groundedness feedback function.
+- SelfCheckGPT (Manakul et al., 2023): detects hallucinated sentences by checking whether sampled answers agree with each other.
+
+What this adds: a rule-based pass or block per answer, with a reason code on the defective sentence, that needs no model, no network and no key, and that fails closed on any uncited sentence.
+
+## Failure modes
+
+Limits first: the numbers above measure a synthetic corpus written by the same author as the rules, and the gate does not read meaning.
+
+| How this breaks | How the repo notices | What it does not catch |
+|---|---|---|
+| A defense in `gate.py` is removed or weakened | `make mutants` (`mutants killed 16/16`) and the per-class table checked by `tests/test_readme.py::test_readme_results_table_equals_evaluate_output` | A weakening none of the 16 mutants plants |
+| A grounded answer is blocked | `python3 evaluate.py` prints false positives: 0/149 on the grounded split, 2/15 on the paraphrase split | Phrasing styles absent from the corpus |
+| A claim contradicts its quote by negation or unit | pinned as open by `tests/test_redteam.py::test_pin_negation_flip_is_not_detectable_and_is_documented` and `test_pin_unit_mismatch_is_not_detectable_and_is_documented` | The contradiction itself: it passes |
+| A sentence is split the wrong way | the fragment is uncited and blocks (fail closed), `tests/test_redteam.py::test_abbreviation_inside_a_sentence_does_not_split_it` | An abbreviation outside the guarded list, which blocks a good answer |
+| The README table drifts from the evaluator | `make regen` and `tests/test_readme.py` | Anything outside the generated blocks |
+
 ## Limitations
 
 - The pass line measures the bundled synthetic corpus only. It is not a recall figure for real traffic.
