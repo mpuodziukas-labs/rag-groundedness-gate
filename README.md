@@ -1,6 +1,6 @@
 # rag-groundedness-gate
 
-Proves: RAG evaluation and groundedness guardrails. Verify in 60s: `python3 evaluate.py`.
+Shows: RAG evaluation and groundedness guardrails. Run it in 60s: `python3 evaluate.py`.
 
 Where this fits: OWASP LLM Top 10 2025 LLM09 Misinformation; NIST AI RMF function MEASURE. Sources in SOURCES.md.
 
