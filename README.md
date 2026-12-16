@@ -2,6 +2,28 @@
 
 Shows: RAG evaluation and groundedness guardrails. Run it in 60s: `python3 evaluate.py`.
 
+<!-- if-then:begin sha=47458ed7 -->
+Refuses an answer sentence whose quoted evidence is not verbatim in a retrieved document.
+
+| if | then | expect |
+|---|---|---|
+| you want to see a bundled answer with a quote that does not match its document refused with exit 1 | run `bash scripts/planted-demo.sh` | exit 1, last lines below |
+
+```text
+        }
+      ]
+    }
+  ]
+}
+```
+
+| caught | limit |
+|---|---|
+| verdict blocked; decision REFUSE; reason quote_not_verbatim for POL-10; 1 sentence refused | The pass line measures the bundled synthetic corpus only, and a negation flip can pass. |
+
+Exit 1 here is the gate holding this repo's own planted cases. It does not grade any other result.
+<!-- if-then:end -->
+
 Where this fits: OWASP LLM Top 10 2025 LLM09 Misinformation; NIST AI RMF function MEASURE. Sources in SOURCES.md.
 
 ![CI](https://github.com/mpuodziukas-labs/rag-groundedness-gate/actions/workflows/ci.yml/badge.svg)
@@ -55,7 +77,7 @@ a second source of error.
 
 The gate takes the cheap, checkable half of that problem and makes it
 deterministic. Every claim sentence must cite a document by ID with an exact
-quote, the quote must really be in that document, the document must be one the
+quote, the quote must be in that document, the document must be one the
 retriever actually returned, and every number, amount, percent and date in the
 sentence must appear inside the quote. Anything else is blocked, and the reason
 is named per sentence so the failure can be logged and fixed.
@@ -162,7 +184,7 @@ this table ever differs from what `evaluate.py` prints.
 
 ## Normal procedure
 
-1. From the repo root run `python3 evaluate.py`. It checks every labeled answer in `corpus/eval.jsonl` against the gate, prints the results table, the false-positive rows and a median check time line, and exits 0 only when every ungrounded answer is blocked with its expected reason and no grounded answer is blocked.
+1. From the repo root run `python3 evaluate.py`. It checks every labeled answer in `corpus/eval.jsonl` against the gate. It prints the results table, the false-positive rows and a median check time line. It exits 0 only when every ungrounded answer is blocked with its expected reason and no grounded answer is blocked.
 2. Read the table. Each row is detected out of total. PASS means the exit code is 0 and the output holds this line:
 
 ```text
@@ -191,7 +213,7 @@ mutants killed 16/16
 
 The gate passed an answer that was later found to hold an invented quote, number, amount or date.
 
-1. Freeze: stop delivering answers on the strength of this gate for the affected path, or send them to a human reviewer, and record the repo commit, the answer, its cited doc IDs and the retrieved set.
+1. Freeze: stop delivering answers on the strength of this gate for the affected path, or send them to a human reviewer. Record the repo commit, the answer, its cited doc IDs and the retrieved set.
 2. Replay: run the saved answer through `python3 -m gate - --corpus corpus/docs --retrieved POL-03,POL-06` with the real retrieved IDs. If it exits 0, add the answer as a labeled case in `build_corpus.py`, fix the check in `gate.py`, and add a mutant to `mutants.py`. Then run `python3 evaluate.py` and `python3 mutants.py` and expect every count N/N.
 3. Tell: the owner (michael@puodziukas.dev) and every team whose answers pass through this gate. Name the missing check and the Limitations item that covers it.
 
@@ -219,7 +241,7 @@ green, so a passing eval cannot be vacuous.
 - TruLens: records and scores LLM app runs, including a groundedness feedback function.
 - SelfCheckGPT (Manakul et al., 2023): detects hallucinated sentences by checking whether sampled answers agree with each other.
 
-What this adds: a rule-based pass or block per answer, with a reason code on the defective sentence, that needs no model, no network and no key, and that fails closed on any uncited sentence.
+What this adds: a rule-based pass or block per answer, with a reason code on the defective sentence. It needs no model, no network and no key. It fails closed on any uncited sentence.
 
 ## Failure modes
 
@@ -357,7 +379,7 @@ first (18 of 19 cases failed on the old gate), and passes now. Fixed 10 of 11 (H
 - H1 fixed: numerals in other writing systems (CJK) are number-like tokens that must appear in the quote.
 - H2 fixed: number words misspelled by one edit and standalone Roman numerals must appear in the quote.
 - H3 fixed: digits no longer count toward word overlap and at most one content word may be absent from the quote.
-- H4 fixed in part: an accurate-paraphrase split is reported on its own and hyphenated percent and month abbreviations are read; synonym swaps stay blocked (Limitation 11).
+- H4 fixed in part: an accurate-paraphrase split is reported on its own and hyphenated percent and month abbreviations are read. Synonym swaps stay blocked (Limitation 11).
 - M1 fixed: a bare amount matches a dollar amount, the first letter of a quote may differ in case, "p.m." does not split a sentence.
 - M2 fixed: a claim with no content words besides its citation is `empty_claim`.
 - M3 fixed: ranges are one value, and fractions and exponent tails must appear verbatim in the quote.
@@ -397,7 +419,7 @@ Data flow:
 
 1. `build_corpus.py` writes the synthetic docs, `eval.jsonl` and `paraphrase.jsonl` into `corpus/`.
 2. `evaluate.py` runs `gate.py` over each labeled answer with its retrieved doc IDs and compares each verdict with its label.
-3. `evaluate.py` prints the table, the false-positive rows and the median time, and exits 0 only when no ungrounded answer passes and no grounded answer is blocked.
+3. `evaluate.py` prints the table, the false-positive rows and the median time. It exits 0 only when no ungrounded answer passes and no grounded answer is blocked.
 4. `mutants.py` removes one defense at a time from a scratch copy and requires a test file to go red.
 
 ## Test and mutation evidence
